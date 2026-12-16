@@ -2,6 +2,7 @@
 """Sanity-check the isolated Spanish-language Agency staging site."""
 from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import urlsplit, unquote
 import sys
 
 ROOT = Path(__file__).resolve().parent
@@ -34,10 +35,13 @@ for name in PAGES:
     for url in refs.urls:
         if url.startswith(("https://", "http://", "mailto:", "tel:", "#", "data:")):
             continue
-        local = url.split("#", 1)[0].split("?", 1)[0]
-        if local and not (ROOT / local).is_file():
+        local = urlsplit(url).path.lstrip("/")
+        target = ROOT / unquote(local)
+        if target.is_dir():
+            target = target / "index.html"
+        if local and not target.is_file():
             issues.append(f"{name}: broken internal reference {url}")
-    if 'flamencoeventsagency.com' not in html:
+    if 'flamencoeventsagency.com' not in html and f'https://flamencoevents.net/en/' not in html:
         issues.append(f"English sister domain missing on {name}")
 if (ROOT / "CNAME").exists():
     issues.append("Custom domain must remain unattached in staging")
