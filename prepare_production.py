@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Finalize public Spanish website for the custom domain at deployment time."""
+"""Finalize public bilingual website for the custom domain at deployment time."""
 from pathlib import Path
 from urllib.parse import urlparse, unquote
 from html import escape
@@ -11,13 +11,16 @@ DOMAIN = "https://flamencoevents.net"
 PAGES = ("index.html", "suite-flamenca.html", "son-del-alma.html",
          "guitarrista-flamenco.html", "eventos-exclusivos.html",
          "bodas-lujo-marbella.html", "bodas-flamencas-sevilla.html",
-         "bodas-destino-andalucia.html", "preguntas-frecuentes.html")
+         "bodas-destino-andalucia.html", "preguntas-frecuentes.html",
+         "en/index.html", "en/weddings.html", "en/private-events.html",
+         "resenas.html", "en/reviews.html",
+         "en/suite-flamenca.html", "en/son-del-alma.html", "en/guitarrista-flamenco.html", "en/faq.html")
 
 for name in PAGES:
     file = ROOT / name
     html = file.read_text(encoding="utf-8")
     html = re.sub(r'<meta\s+name="robots"\s+content="noindex,nofollow">', '<meta name="robots" content="index,follow">', html, flags=re.I)
-    canonical = DOMAIN + ("/" if name == "index.html" else "/" + name)
+    canonical = DOMAIN + ("/" + name.removesuffix("index.html") if name.endswith("/index.html") or name == "index.html" else "/" + name)
     if '<link rel="canonical"' not in html:
         html = html.replace("</head>", f'<link rel="canonical" href="{canonical}"></head>', 1)
     if not re.search(r'<meta\s+name="robots"\s+content="index,follow(?:,[^"]*)?"', html, flags=re.I):
@@ -74,7 +77,7 @@ ET.register_namespace("", ns)
 root = ET.Element(f"{{{ns}}}urlset")
 for name in PAGES:
     url = ET.SubElement(root, f"{{{ns}}}url")
-    ET.SubElement(url, f"{{{ns}}}loc").text = DOMAIN + ("/" if name == "index.html" else "/" + name)
+    ET.SubElement(url, f"{{{ns}}}loc").text = DOMAIN + ("/" + name.removesuffix("index.html") if name.endswith("/index.html") or name == "index.html" else "/" + name)
 ET.ElementTree(root).write(ROOT / "sitemap.xml", encoding="utf-8", xml_declaration=True)
 assert not (ROOT / "portal.html").exists()
 assert not (ROOT / "CNAME").exists()

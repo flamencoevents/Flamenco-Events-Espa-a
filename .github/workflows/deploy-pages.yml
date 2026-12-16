@@ -6,10 +6,13 @@ on:
     paths:
       - "*.html"
       - "**/index.html"
+      - "en/*.html"
       - "assets/**"
+      - "fe-ii-home.css"
       - "robots.txt"
       - "sitemap.xml"
       - "validate_spanish.py"
+      - "validate_fe_bilingual.py"
       - "prepare_production.py"
       - "legacy-urls.txt"
       - ".github/workflows/deploy-pages.yml"
@@ -27,6 +30,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -34,23 +38,33 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Check Spanish site, media and private-portal isolation
-        run: python3 validate_spanish.py
+        run: |
+          python3 validate_spanish.py
+          python3 validate_fe_bilingual.py
       - name: Build public pages without exposing repository metadata
         run: |
           set -euxo pipefail
           mkdir -p _site
           cp -R assets _site/assets
-          cp index.html suite-flamenca.html son-del-alma.html guitarrista-flamenco.html eventos-exclusivos.html bodas-lujo-marbella.html bodas-flamencas-sevilla.html bodas-destino-andalucia.html preguntas-frecuentes.html .nojekyll robots.txt _site/
+          cp index.html suite-flamenca.html son-del-alma.html guitarrista-flamenco.html eventos-exclusivos.html bodas-lujo-marbella.html bodas-flamencas-sevilla.html bodas-destino-andalucia.html preguntas-frecuentes.html resenas.html fe-ii-home.css .nojekyll robots.txt _site/
           for d in Sondelalma bodas cuadro-de-baile-suite-flamenca inicio68151b70 nachomarroco nueva-página packs-para-la-música-de-tu-boda; do
             cp -R "$d" "_site/$d"
           done
+          mkdir -p _site/en
+          cp en/index.html en/weddings.html en/private-events.html en/reviews.html en/suite-flamenca.html en/son-del-alma.html en/guitarrista-flamenco.html en/faq.html _site/en/
           test ! -f _site/CNAME
           test ! -e _site/portal.html
           test ! -e _site/admin.html
           python3 prepare_production.py
+          python3 validate_fe_bilingual.py _site
           grep -q 'index,follow' _site/index.html
           test -f _site/sitemap.xml
           test -f _site/en-gb/index.html
+          test -f _site/en/index.html
+          test -f _site/en/weddings.html
+          test -f _site/en/private-events.html
+          test -f _site/resenas.html
+          test -f _site/en/reviews.html
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:
